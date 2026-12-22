@@ -8,13 +8,17 @@
     <OutputType>Library</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
-    <VPetDir>C:\Program Files (x86)\Steam\steamapps\common\VPet</VPetDir>
+    <VPetDir>D:\ProgramFIles (x86)\Steam\steamapps\common\VPet</VPetDir>
     <TodoListCoreDll>..\TodoListCore\build\bin\Release\TodoListCore.dll</TodoListCoreDll>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="VPet-Simulator.Windows.Interface">
       <HintPath>$(VPetDir)\VPet-Simulator.Windows.Interface.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+      <Reference Include="VPet-Simulator.Core">
+      <HintPath>$(VPetDir)\VPet-Simulator.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="LinePutScript">

@@ -1,5 +1,6 @@
-#include "TodoListCore.h"
+#include "todoabi.h"
 #include <cstdio>
+#include <conio.h>
 
 int main() {
     int ok = 1;
@@ -23,5 +24,6 @@ int main() {
     TodoListCore_Counter_Destroy(h);
 
     std::printf(ok ? "ALL OK\n" : "FAILED\n");
+    getch();
     return ok ? 0 : 1;
 }

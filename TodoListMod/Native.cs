@@ -16,11 +16,9 @@ namespace VPet.Plugin.TodoListMod
                 if (name != Dll)
                     return IntPtr.Zero;
 
-                var dir = Path.GetDirectoryName(asm.Location);
-                if (string.IsNullOrEmpty(dir))
-                    return IntPtr.Zero;
-
-                var path = Path.Combine(dir, Dll);
+                var pluginDir = Path.GetDirectoryName(asm.Location);
+                var modRoot = Path.GetDirectoryName(pluginDir);
+                var path = Path.Combine(modRoot, "lib", Dll);
 
                 return File.Exists(path) ? NativeLibrary.Load(path) : IntPtr.Zero;
             });
