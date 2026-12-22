@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <VPetDir>C:\Program Files (x86)\Steam\steamapps\common\VPet</VPetDir>
+    <TodoListCoreDll>..\TodoListCore\build\bin\Release\TodoListCore.dll</TodoListCoreDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="VPet-Simulator.Windows.Interface">
+      <HintPath>$(VPetDir)\VPet-Simulator.Windows.Interface.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="LinePutScript">
+      <HintPath>$(VPetDir)\LinePutScript.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  
+  <Target Name="CopyNative" AfterTargets="Build" Condition="Exists('$(TodoListCoreDll)')">
+    <Copy SourceFiles="$(TodoListCoreDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
+

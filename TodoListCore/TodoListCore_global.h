@@ -1,0 +1,12 @@
+#ifndef TODOLISTCORE_GLOBAL_H
+#define TODOLISTCORE_GLOBAL_H
+
+#include <QtCore/qglobal.h>
+
+#if defined(TODOLISTCORE_LIBRARY)
+#define TODOLISTCORE_EXPORT Q_DECL_EXPORT
+#else
+#define TODOLISTCORE_EXPORT Q_DECL_IMPORT
+#endif
+
+#endif // TODOLISTCORE_GLOBAL_H
