@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace VPet.Plugin.TodoListMod
 {
     public sealed class TodoListHandle : IDisposable

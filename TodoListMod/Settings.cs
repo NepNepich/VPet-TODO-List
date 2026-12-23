@@ -1,3 +1,5 @@
+using LinePutScript;
+
 namespace VPet.Plugin.TodoListMod
 {
     public class Setting : Line

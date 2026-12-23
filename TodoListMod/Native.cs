@@ -1,3 +1,6 @@
+using System.IO;
+using System.Runtime.InteropServices;
+
 namespace VPet.Plugin.TodoListMod
 {
     internal static class Native

@@ -1,3 +1,7 @@
+using System.Windows;
+using System.Windows.Controls;
+using VPet_Simulator.Windows.Interface;
+
 namespace VPet.Plugin.TodoListMod
 {
     public class TodoListMod : MainPlugin
