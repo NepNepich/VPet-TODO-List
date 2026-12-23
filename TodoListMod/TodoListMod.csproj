@@ -28,7 +28,7 @@
   </ItemGroup>
   
   <Target Name="CopyNative" AfterTargets="Build" Condition="Exists('$(TodoListCoreDll)')">
-    <Copy SourceFiles="$(TodoListCoreDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TodoListCoreDll)" DestinationFolder="$(OutDir)lib" SkipUnchangedFiles="true" />
   </Target>
 </Project>
 

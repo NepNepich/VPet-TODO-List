@@ -17,12 +17,7 @@ namespace VPet.Plugin.TodoListMod
 
         public override void LoadPlugin()
         {
-            Set = new Setting(MW.Set["TodoListMod"]);
-            MW.Set["TodoListMod"] = Set;
-            TodoList = new TodoListHandle();
-            if (!string.IsNullOrEmpty(Set.TodoListData))
-                TodoList.Deserialize(Set.TodoListData);
-
+            // 1) Сначала создаём меню — оно точно появится
             DIYMenuItem = new MenuItem()
             {
                 Header = "TodoListMod",
@@ -35,9 +30,29 @@ namespace VPet.Plugin.TodoListMod
                 Header = "Open",
                 HorizontalContentAlignment = HorizontalAlignment.Center,
             };
-
             mi.Click += (s, e) => Setting();
             DIYMenuItem.Items.Add(mi);
+
+            // 2) Настройки
+            Set = new Setting(MW.Set["TodoListMod"]);
+            MW.Set["TodoListMod"] = Set;
+
+            // 3) Нативка — в try/catch, чтобы увидеть ошибку
+            try
+            {
+                TodoList = new TodoListHandle();
+                if (!string.IsNullOrEmpty(Set.TodoListData))
+                {
+                    TodoList.Deserialize(Set.TodoListData);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"TodoListCore init failed:\n{ex.GetType().Name}\n{ex.Message}",
+                    "TodoListMod");
+                TodoList = null; // чтобы окно потом не упало
+            }
         }
 
         public override void Setting()

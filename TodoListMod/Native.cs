@@ -11,14 +11,16 @@ namespace VPet.Plugin.TodoListMod
         {
             NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, (name, asm, _) =>
             {
-                if (name != Dll)
-                    return IntPtr.Zero;
-                var pluginDir = Path.GetDirectoryName(asm.Location);
-                if (string.IsNullOrEmpty(pluginDir))
-                    return IntPtr.Zero;
-                var path = Path.Combine(pluginDir, Dll);
+                if (name != Dll) return IntPtr.Zero;
 
-                return File.Exists(path) ? NativeLibrary.Load(path) : IntPtr.Zero;
+                var pluginDir = Path.GetDirectoryName(asm.Location);
+                if (string.IsNullOrEmpty(pluginDir)) return IntPtr.Zero;
+
+                var libPath = Path.Combine(pluginDir, "lib", Dll);
+                if (File.Exists(libPath))
+                    return NativeLibrary.Load(libPath);
+
+                return IntPtr.Zero;
             });
         }
 
