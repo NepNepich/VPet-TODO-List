@@ -464,4 +464,5 @@ int main() {
         return 1;
     }
 
+    std::cin.get();
 }
