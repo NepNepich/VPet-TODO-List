@@ -1,58 +1,81 @@
-using System;
-using System.Windows;
-
 namespace VPet.Plugin.TodoListMod
 {
     public partial class winTest : Window
     {
-        private IntPtr _counter = IntPtr.Zero;
+        private readonly TodoListMod _plugin;
+        private string _filter = "all";
 
-        public winTest()
+        public winTest(TodoListMod plugin)
         {
             InitializeComponent();
+            _plugin = plugin;
+            RefreshList();
+        }
+
+        private void RefreshList()
+        {
+            var items = _plugin.TodoList.GetAllItems();
+
+            IEnumerable<TodoItemView> filtered = items;
+            if (_filter == "active")
+                filtered = items.Where(x => !x.IsDone);
+            else if (_filter == "done")
+                filtered = items.Where(x => x.IsDone);
+
+            TaskListBox.ItemsSource = filtered.ToList();
+            StatusText.Text = $"{items.Count} total, {items.Count(x => x.IsDone)} done";
         }
 
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
         {
-            try
-            {
-                int r = Native.Add(2, 3);
-                ResultText.Text = $"TodoListMod_Add(2, 3) = {r}";
-            }
-            catch (Exception ex) { ResultText.Text = $"Error: {ex.GetType().Name}: {ex.Message}"; }
+            string name = NewTaskName.Text?.Trim() ?? "";
+            if (string.IsNullOrEmpty(name))
+                return;
+
+            _plugin.TodoList.Add(name);
+            _plugin.SaveList();
+            NewTaskName.Text = "";
+            RefreshList();
         }
 
-        private void BtnStrLen_Click(object sender, RoutedEventArgs e)
+        private void BtnRemove_Click(object sender, RoutedEventArgs e)
         {
-            try
+            if (sender is Button btn && btn.DataContext is TodoItemView item)
             {
-                int n = Native.StrLen("привет");
-                ResultText.Text = $"TodoListMod_StrLen(\"привет\") = {n} bytes (UTF-8)";
+                _plugin.TodoList.RemoveById(item.Id);
+                _plugin.SaveList();
+                RefreshList();
             }
-            catch (Exception ex) { ResultText.Text = $"Error: {ex.GetType().Name}: {ex.Message}"; }
         }
 
-        private void BtnCounter_Click(object sender, RoutedEventArgs e)
+        private void CheckBox_Click(object sender, RoutedEventArgs e)
         {
-            try
+            if (sender is CheckBox cb && cb.DataContext is TodoItemView item)
             {
-                if (_counter == IntPtr.Zero) _counter = Native.Counter_Create();
-                int a = Native.Counter_Increment(_counter);
-                int b = Native.Counter_Increment(_counter);
-                int c = Native.Counter_Increment(_counter);
-                ResultText.Text = $"Counter: {a}, {b}, {c}";
+                bool newState = cb.IsChecked ?? false;
+                _plugin.TodoList.SetDone(item.Id, newState);
+                _plugin.SaveList();
+                RefreshList();
             }
-            catch (Exception ex) { ResultText.Text = $"Error: {ex.GetType().Name}: {ex.Message}"; }
         }
 
-        protected override void OnClosed(EventArgs e)
+        private void BtnFilterAll_Click(object sender, RoutedEventArgs e)
         {
-            if (_counter != IntPtr.Zero)
-            {
-                Native.Counter_Destroy(_counter);
-                _counter = IntPtr.Zero;
-            }
-            base.OnClosed(e);
+            _filter = "all"; RefreshList();
+        }
+        private void BtnFilterActive_Click(object sender, RoutedEventArgs e)
+        {
+            _filter = "active"; RefreshList();
+        }
+        private void BtnFilterDone_Click(object sender, RoutedEventArgs e)
+        {
+            _filter = "done"; RefreshList();
+        }
+
+        private void Window_Closed(object sender, EventArgs e)
+        {
+            _plugin.SaveList();
+            _plugin.winTest = null;
         }
     }
 }
