@@ -1,5 +1,6 @@
 #include "tasklist.h"
 #include "taskitem.h"
+#include "todoabi.h"
 
 #include <cstdio>
 #include <string>
@@ -427,6 +428,159 @@ static void test_from_string_errors() {
         check(!l.from_string("next_id=2\n1|0|name|desc\\\n"), "trailing backslash → false");
         check(l.count() == 1, "state unchanged"); }
 }
+
+// --- ABI tests ---
+
+static void test_abi_lifecycle() {
+    section("ABI: lifecycle");
+
+    void* list = TodoListCore_TaskList_Create();
+    check(list != nullptr, "Create returns non-null");
+    check(TodoListCore_TaskList_Count(list) == 0, "new list: Count == 0");
+    check(TodoListCore_TaskList_NextId(list) == 1, "new list: NextId == 1");
+    TodoListCore_TaskList_Destroy(list);
+
+    // null safety
+    check(TodoListCore_TaskList_Count(nullptr) == 0, "null list: Count == 0");
+    check(TodoListCore_TaskList_RemoveById(nullptr, 1) == 0, "null list: RemoveById == 0");
+    check(TodoListCore_TaskList_IsExists(nullptr, 1) == 0, "null list: IsExists == 0");
+    TodoListCore_TaskList_Destroy(nullptr); // should not crash
+}
+
+static void test_abi_add_and_query() {
+    section("ABI: add and query");
+
+    void* list = TodoListCore_TaskList_Create();
+
+    uint32_t id1 = TodoListCore_TaskList_AddTask(list, "first");
+    check(id1 == 1, "first AddTask → id 1");
+    check(TodoListCore_TaskList_Count(list) == 1, "Count == 1");
+    check(TodoListCore_TaskList_IdAtPosition(list, 0) == 1, "IdAtPosition(0) == 1");
+    check(TodoListCore_TaskList_IsExists(list, 1) == 1, "IsExists(1) == 1");
+    check(TodoListCore_TaskList_IsExists(list, 999) == 0, "IsExists(999) == 0");
+
+    uint32_t id2 = TodoListCore_TaskList_AddTaskWithDescription(list, "second", "desc");
+    check(id2 == 2, "AddTaskWithDescription → id 2");
+    check(TodoListCore_TaskList_Count(list) == 2, "Count == 2");
+
+    uint32_t id3 = TodoListCore_TaskList_AddTask(list, nullptr);
+    check(id3 == 3, "AddTask(nullptr name) → id 3");
+    check(TodoListCore_TaskList_IsExists(list, 3) == 1, "id 3 exists");
+
+    TodoListCore_TaskList_Destroy(list);
+}
+
+static void test_abi_strings() {
+    section("ABI: string access");
+
+    void* list = TodoListCore_TaskList_Create();
+    uint32_t id = TodoListCore_TaskList_AddTaskWithDescription(list, "привет", "описание");
+
+    uint32_t len = TodoListCore_TaskList_GetNameLen(list, id);
+    check(len == 12, "GetNameLen == 12 (utf-8 bytes)");
+
+    char buf[256];
+    int written = TodoListCore_TaskList_GetName(list, id, buf, sizeof(buf));
+    check(written == 12, "GetName returns 12");
+    check(std::string(buf, written) == "привет", "GetName content");
+
+    char small[4];
+    int too_small = TodoListCore_TaskList_GetName(list, id, small, sizeof(small));
+    check(too_small == -1, "GetName with small buffer → -1");
+
+    int null_buf = TodoListCore_TaskList_GetName(list, id, nullptr, 0);
+    check(null_buf == -1, "GetName with null buffer → -1");
+
+    int not_found = TodoListCore_TaskList_GetName(list, 999, buf, sizeof(buf));
+    check(not_found == -1, "GetName for missing id → -1");
+    check(TodoListCore_TaskList_GetNameLen(list, 999) == 0, "GetNameLen for missing id → 0");
+
+    TodoListCore_TaskList_Destroy(list);
+}
+
+static void test_abi_modify() {
+    section("ABI: modify");
+
+    void* list = TodoListCore_TaskList_Create();
+    uint32_t id = TodoListCore_TaskList_AddTask(list, "old");
+
+    check(TodoListCore_TaskList_SetName(list, id, "new") == 1, "SetName → 1");
+    char buf[256];
+    TodoListCore_TaskList_GetName(list, id, buf, sizeof(buf));
+    check(std::string(buf) == "new", "name changed");
+
+    check(TodoListCore_TaskList_SetDescription(list, id, "new desc") == 1, "SetDescription → 1");
+    TodoListCore_TaskList_GetDescription(list, id, buf, sizeof(buf));
+    check(std::string(buf) == "new desc", "description changed");
+
+    check(TodoListCore_TaskList_IsDone(list, id) == 0, "IsDone initially 0");
+    check(TodoListCore_TaskList_SetDone(list, id, 1) == 1, "SetDone(1) → 1");
+    check(TodoListCore_TaskList_IsDone(list, id) == 1, "IsDone now 1");
+    check(TodoListCore_TaskList_SetDone(list, id, 0) == 1, "SetDone(0) → 1");
+    check(TodoListCore_TaskList_IsDone(list, id) == 0, "IsDone back to 0");
+
+    check(TodoListCore_TaskList_SetName(list, 999, "x") == 0, "SetName missing → 0");
+    check(TodoListCore_TaskList_SetDone(list, 999, 1) == 0, "SetDone missing → 0");
+
+    TodoListCore_TaskList_Destroy(list);
+}
+
+static void test_abi_remove() {
+    section("ABI: remove");
+
+    void* list = TodoListCore_TaskList_Create();
+    uint32_t a = TodoListCore_TaskList_AddTask(list, "a");
+    uint32_t b = TodoListCore_TaskList_AddTask(list, "b");
+    uint32_t c = TodoListCore_TaskList_AddTask(list, "c");
+
+    check(TodoListCore_TaskList_RemoveById(list, b) == 1, "remove middle → 1");
+    check(TodoListCore_TaskList_Count(list) == 2, "Count == 2");
+    check(TodoListCore_TaskList_IsExists(list, b) == 0, "b gone");
+    check(TodoListCore_TaskList_IsExists(list, a) == 1, "a still there");
+    check(TodoListCore_TaskList_IsExists(list, c) == 1, "c still there");
+
+    TodoListCore_TaskList_Destroy(list);
+}
+
+static void test_abi_serialize() {
+    section("ABI: serialize round-trip");
+
+    void* list1 = TodoListCore_TaskList_Create();
+    uint32_t id1 = TodoListCore_TaskList_AddTask(list1, "first");
+    uint32_t id2 = TodoListCore_TaskList_AddTaskWithDescription(list1, "second", "desc");
+    TodoListCore_TaskList_SetDone(list1, id2, 1);
+
+    uint32_t len = TodoListCore_TaskList_ToFileLen(list1);
+    check(len > 0, "ToFileLen > 0");
+
+    char* buf = new char[len + 1];
+    int written = TodoListCore_TaskList_ToFile(list1, buf, len + 1);
+    check(written == static_cast<int>(len), "ToFile written == len");
+
+    std::string serialized(buf, static_cast<std::size_t>(written));
+    check(serialized.find("next_id=3") != std::string::npos, "serialized has next_id=3");
+    check(serialized.find("1|0|first|") != std::string::npos, "serialized has first");
+    check(serialized.find("2|1|second|desc") != std::string::npos, "serialized has second done");
+    delete[] buf;
+
+    TodoListCore_TaskList_Destroy(list1);
+
+    void* list2 = TodoListCore_TaskList_Create();
+    check(TodoListCore_TaskList_FromFile(list2, serialized.c_str()) == 1, "FromFile → 1");
+    check(TodoListCore_TaskList_Count(list2) == 2, "loaded 2 tasks");
+    check(TodoListCore_TaskList_IsExists(list2, id1) == 1, "id1 exists");
+    check(TodoListCore_TaskList_IsExists(list2, id2) == 1, "id2 exists");
+    check(TodoListCore_TaskList_IsDone(list2, id2) == 1, "id2 done");
+    check(TodoListCore_TaskList_NextId(list2) == 3, "next_id == 3");
+    TodoListCore_TaskList_Destroy(list2);
+
+    void* list3 = TodoListCore_TaskList_Create();
+    check(TodoListCore_TaskList_FromFile(list3, "garbage") == 0, "FromFile garbage → 0");
+    check(TodoListCore_TaskList_FromFile(list3, nullptr) == 0, "FromFile null → 0");
+    check(TodoListCore_TaskList_FromFile(list3, "") == 1, "FromFile empty string → 1");
+    check(TodoListCore_TaskList_Count(list3) == 0, "empty string → empty list");
+    TodoListCore_TaskList_Destroy(list3);
+}
 // --- main ---
 
 int main() {
@@ -452,6 +606,12 @@ int main() {
     test_roundtrip_utf8();
     test_from_string_autocorrect();
     test_from_string_errors();
+    test_abi_lifecycle();
+    test_abi_add_and_query();
+    test_abi_strings();
+    test_abi_modify();
+    test_abi_remove();
+    test_abi_serialize();
 
     std::printf("\n=== SUMMARY ===\n");
     std::printf("passed: %d\n", g_passed);
@@ -459,11 +619,11 @@ int main() {
 
     if (g_failed == 0) {
         std::printf("\nALL OK\n");
+        std::cin.get();
         return 0;
     } else {
         std::printf("\nFAILED\n");
+        std::cin.get();
         return 1;
     }
-
-    std::cin.get();
 }

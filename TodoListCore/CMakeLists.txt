@@ -33,6 +33,7 @@ add_executable(TodoListTests
     src/tasklist.cpp
     src/tasklistconverter.cpp
     src/texthelpers.cpp
+    src/facade.cpp
 )
 target_include_directories(TodoListTests PRIVATE include)
 target_compile_definitions(TodoListTests PRIVATE TODOLISTCORE_STATIC)
