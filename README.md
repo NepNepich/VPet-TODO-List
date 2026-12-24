@@ -7,7 +7,7 @@ connected via P/Invoke through a plain C ABI.
 
 Requires (cpp core): CMake >= 3.14, C++17 compiler 
 
-Requires (csharp mod): .NET 8 SDK and Runtime.
+Requires (csharp mod): .NET 8 SDK and VC Redist 2022.
 
 ## Build
 **Windows (MSVC, x64):**
